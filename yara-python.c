@@ -702,7 +702,7 @@ PyObject* convert_object_to_python(
   {
     case OBJECT_TYPE_INTEGER:
       if (object->value.i != YR_UNDEFINED)
-        result = Py_BuildValue("l", object->value.i);
+        result = PyLong_FromLongLong(object->value.i);
       break;
 
     case OBJECT_TYPE_STRING:
@@ -1222,7 +1222,7 @@ int yara_callback(
   yr_rule_metas_foreach(rule, meta)
   {
     if (meta->type == META_TYPE_INTEGER)
-      object = Py_BuildValue("i", meta->integer);
+      object = PyLong_FromLongLong(meta->integer);
     else if (meta->type == META_TYPE_BOOLEAN)
       object = PyBool_FromLong((long) meta->integer);
     else
@@ -2071,7 +2071,7 @@ static PyObject* Rules_next(
     yr_rule_metas_foreach(rules->iter_current_rule, meta)
     {
       if (meta->type == META_TYPE_INTEGER)
-        object = Py_BuildValue("i", meta->integer);
+        object = PyLong_FromLongLong(meta->integer);
       else if (meta->type == META_TYPE_BOOLEAN)
         object = PyBool_FromLong((long) meta->integer);
       else
@@ -3090,7 +3090,7 @@ static PyObject* yara_load(
         PyDict_SetItemString(
             rules->externals,
             external->identifier,
-            PyLong_FromLong((long) external->value.i));
+            PyLong_FromLongLong(external->value.i));
         break;
       case EXTERNAL_VARIABLE_TYPE_FLOAT:
         PyDict_SetItemString(

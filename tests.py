@@ -809,6 +809,24 @@ class TestYara(unittest.TestCase):
         self.assertTrue(meta['b'] == 'ñ')
         self.assertTrue(meta['c'] == 'ñ')
 
+    # Integers are 64-bits long in YARA.
+    def testIntegerMeta(self):
+
+        r = yara.compile(source="""
+            rule test {
+                meta:
+                    a = 0xDEADBEEF
+                    b = 5000000000
+                    c = -5000000000
+                condition:
+                    true }
+            """)
+
+        expected = {'a': 0xDEADBEEF, 'b': 5000000000, 'c': -5000000000}
+
+        self.assertTrue(list(r)[0].meta == expected)
+        self.assertTrue(r.match(data='dummy')[0].meta == expected)
+
     # This test is similar to testScanMeta but it tests for displaying multiple values in the meta data generated
     # when a Match object is created (upon request).
     def testDuplicateMeta(self):
@@ -1143,6 +1161,23 @@ class TestYara(unittest.TestCase):
 
         self.assertTrue(data['constants']['one'] == 1)
         self.assertTrue(data['constants']['two'] == 2)
+
+    def testModuleDataInteger(self):
+
+        data = {}
+
+        def callback(module_data):
+            data['timestamp'] = module_data.get('timestamp')
+
+        r = yara.compile(
+            source='import "pe" rule test { condition: false }')
+
+        # The same file with the timestamp in its header set to 0xDEADBEEF.
+        pe = PE32_FILE.replace(b'\x5d\xbe\x45\x45', b'\xef\xbe\xad\xde')
+
+        r.match(data=pe, modules_callback=callback)
+
+        self.assertTrue(data['timestamp'] == 0xDEADBEEF)
 
     def testRulesIterator(self):
 
